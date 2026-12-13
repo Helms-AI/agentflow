@@ -238,16 +238,16 @@ func TestNoninteractiveAutomaticTicketCreate(t *testing.T) {
 	oldTransport := http.DefaultTransport
 	// The remote default branch serves the same file as the checkout, so
 	// each case opts in, or not, on both sides.
-	publicationGit(t, "remote", "add", "origin", "git@github.com:Helms-AI/agent-commander.git")
+	publicationGit(t, "remote", "add", "origin", "git@github.com:helms-ai/agent-commander.git")
 	http.DefaultTransport = taskTransport(func(r *http.Request) (*http.Response, error) {
 		if r.Method == "GET" {
 			rec := httptest.NewRecorder()
 			switch r.URL.Path {
-			case "/repos/Helms-AI/agent-commander":
-				_, _ = rec.WriteString(`{"full_name":"Helms-AI/agent-commander","default_branch":"main","fork":false,"permissions":{"push":true}}`)
-			case "/repos/Helms-AI/agent-commander/commits/main":
+			case "/repos/helms-ai/agent-commander":
+				_, _ = rec.WriteString(`{"full_name":"helms-ai/agent-commander","default_branch":"main","fork":false,"permissions":{"push":true}}`)
+			case "/repos/helms-ai/agent-commander/commits/main":
 				_, _ = rec.WriteString(`{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`)
-			case "/repos/Helms-AI/agent-commander/contents/.agentflow/config.yml":
+			case "/repos/helms-ai/agent-commander/contents/.agentflow/config.yml":
 				if r.URL.Query().Get("ref") != "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" {
 					rec.WriteHeader(http.StatusNotFound)
 					break
@@ -262,7 +262,7 @@ func TestNoninteractiveAutomaticTicketCreate(t *testing.T) {
 			}
 			return rec.Result(), nil
 		}
-		if r.Method != "POST" || r.URL.String() != "https://api.github.com/repos/Helms-AI/agent-commander/issues" {
+		if r.Method != "POST" || r.URL.String() != "https://api.github.com/repos/helms-ai/agent-commander/issues" {
 			t.Fatalf("unexpected provider call: %s %s", r.Method, r.URL)
 		}
 		writes++
@@ -272,7 +272,7 @@ func TestNoninteractiveAutomaticTicketCreate(t *testing.T) {
 	})
 	defer func() { http.DefaultTransport = oldTransport }()
 
-	const providerYAML = "task_management: {provider: github-issues, settings: {repository: Helms-AI/agent-commander}}\n"
+	const providerYAML = "task_management: {provider: github-issues, settings: {repository: helms-ai/agent-commander}}\n"
 	const optIn = "allow_auto_ticket_create: true"
 	for _, tc := range []struct {
 		name, policy string
@@ -285,7 +285,7 @@ func TestNoninteractiveAutomaticTicketCreate(t *testing.T) {
 		{name: "repository confirm", policy: optIn + ", max_autonomy: {remote: confirm}", want: "Add quota", wantError: "--yes"},
 		{name: "repository suggest", policy: optIn + ", max_autonomy: {actions: {ticket_create: suggest}}", want: "Add quota", wantError: "suggest"},
 		{name: "dry run", policy: optIn, flags: []string{"--dry-run", "--yes"}, want: "Add quota"},
-		{name: "automatic", policy: optIn, want: "Helms-AI/agent-commander#42", wantWrites: 1},
+		{name: "automatic", policy: optIn, want: "helms-ai/agent-commander#42", wantWrites: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			writePublicationFile(t, ".agentflow/config.yml", providerYAML+"policy: {"+tc.policy+"}\n")
